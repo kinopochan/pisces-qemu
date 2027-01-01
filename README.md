@@ -1,6 +1,6 @@
-# pisces-qemu
+# kinocom93-qemu
 
-自作の 64bit CPU「[Pisces](https://github.com/kinopochan/pisces)」と、それを使った機械 Kinocom93 の QEMU。QEMU 9.2.3 に足す形 (`files/` と `qemu.patch`)。ライセンスは QEMU と同じ GPL v2 以降。
+自作コンピューター [Kinocom93](https://www.kinoko.pw/kinocom93/) の QEMU。CPU は自作の 64bit CPU「[Pisces](https://github.com/kinopochan/pisces)」。QEMU 9.2.3 に足す形 (`files/` と `qemu.patch`)。ライセンスは QEMU と同じ GPL v2 以降。
 
 ## Windows
 
