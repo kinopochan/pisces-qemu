@@ -10,5 +10,5 @@ Q="$(cd "$Q" && pwd)"; bash "$H/apply.sh" "$Q"; mkdir -p "$Q/build-win"; cd "$Q/
 [ -f build.ninja ] || ../configure --target-list=pisces-softmmu --enable-sdl --enable-png --enable-tools --disable-docs --disable-gtk --disable-slirp --disable-guest-agent --disable-werror
 ninja ${J:+-j$J} qemu-system-pisces.exe qemu-img.exe
 bash "$H/tools/collect-dlls.sh" "$D" qemu-system-pisces.exe qemu-img.exe
-cp "$H/tools/win/kinocom93.bat" "$H/tools/win/README-win.txt" "$H/LICENSE" "$H/NOTICE.md" "$H/README.md" "$D/"; cp -R "$H/LICENSES" "$D/"; mkdir -p "$D/card/PISCES"
+cp "$H/tools/win/kinocom93.bat" "$H/tools/win/README-win.txt" "$H/LICENSE" "$H/NOTICE.md" "$H/README.md" "$D/"; cp -R "$H/LICENSES" "$D/"; mkdir -p "$D/card" "$D/tools"; cp -R "$H/card/." "$D/card/"; cp "$H/tools/mkskk.py" "$H/tools/MISAKI.HFN" "$D/tools/"
 echo "できました: $D"; ls "$D"

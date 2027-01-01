@@ -1,0 +1,9 @@
+10 ' TID (だれ) と CID (どこ) を ならべる。おなじ プログラムで、きかいの からだつきが みえる
+20 DIM T(20),C(20)
+30 FOR I=1 TO 8:CFORK 100:NEXT
+40 IF N<8 THEN 40
+50 FOR I=1 TO 8:PRINT "TID";T(I);"  CID";C(I):NEXT
+60 END
+100 LOCK 0:N@=M+1:M=N@:UNLOCK 0
+110 T(N@)=TID:C(N@)=CID:WAIT 100
+120 LOCK 0:N=N+1:UNLOCK 0

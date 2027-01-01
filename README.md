@@ -4,7 +4,7 @@
 
 ## Windows
 
-- **組んである物**: Releases の `qemu-kinocom93-win64-*.zip`。広げて `card` フォルダにカードの中身を置き、`kinocom93.bat` を動かす (くわしくは中の `README-win.txt`)
+- **組んである物**: Releases の `qemu-kinocom93-win64-*.zip`。広げて `kinocom93.bat` を動かすと、ほひ゛こんBASIC が立ち上がる。漢字変換の辞書の作り方などは、中の `README-win.txt` ([ここ](tools/win/README-win.txt) にもある)
 - **手元で組む**: MSYS2 の UCRT64 (MINGW64 でもよい) のシェルで `./build_local.sh`。QEMU のソースは自分で取ってくる。要る物は `.github/workflows/build-win.yml` の install の並び。できる物は `dist-win/`
 - **Releases に出す**: `v` で始まるタグを送ると、GitHub Actions が同じ `build_local.sh` で組んで zip を置く。`main` に送るたびにも組む (こちらは artifact だけ)
 
@@ -37,8 +37,10 @@
 | `files/target/pisces/ops.h` `fp.h` `ftab.h` | 命令の表と、小数の正解。公開版の `emu/` と同じ物 (手で直さない) |
 | `files/target/pisces/fphelper.c` | 小数。ふつうの大きさの値だけなら PC の命令でまとめて、それ以外は `fp.h` で |
 | `files/hw/pisces/kinocom93.c` | 画面、キーボード、SD カード、音、シリアル、割り込み |
-| `qemu.patch` | コードと変数が同じ 4KB にあるときの書き込みを軽くする (FMDSP が 134% → 54%) |
+| `qemu.patch` | コードと変数が同じ 4KB にあるときの書き込みを軽くする 。命令があるかを、64 バイトごとに見る |
 | `build_local.sh` `tools/` | Windows 版を組む、DLL を集める、`kinocom93.bat` |
+| `card/` | zip に入れるカードの中身。ほひ゛こんBASIC for Kinocom93 (組んだ物) と見本 |
+| `tools/mkskk.py` | 漢字変換の辞書 `SKK.DIC` を作る |
 | `test/` | (手元の道具が要る) `gfx.sh` 画面9通りの照合、`shot.sh` 決まった秒数の画面を撮る、`speed.sh` 速さ |
 
 ライセンスともとになった物は `NOTICE.md`。
