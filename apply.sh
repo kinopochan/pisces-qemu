@@ -9,4 +9,4 @@ ins target/meson.build "subdir('openrisc')" "subdir('pisces')"; ins hw/meson.bui
 ins target/Kconfig "source openrisc/Kconfig" "source pisces/Kconfig"; ins hw/Kconfig "source openrisc/Kconfig" "source pisces/Kconfig"
 grep -q QEMU_ARCH_PISCES "$Q/include/sysemu/arch_init.h" || sed -i '/QEMU_ARCH_LOONGARCH/a\    QEMU_ARCH_PISCES = (1 << 26),' "$Q/include/sysemu/arch_init.h"
 if [ -n "$MSYSTEM" ]; then sed -i 's|"--find-links", f"file://{str(wheels_dir)}"|"--find-links", str(wheels_dir)|' "$Q/python/scripts/mkvenv.py"; fi     # MSYS2 の pip は file:// の形の場所を読めない
-grep -q code_lines "$Q/accel/tcg/tb-maint.c" || patch -p1 -d "$Q" < "$H/qemu.patch"      # コードと変数が同じ 4KB にあるときの書き込みを軽くする
+grep -q code_lines "$Q/accel/tcg/tb-maint.c" || { if command -v patch > /dev/null; then patch -p1 -d "$Q" < "$H/qemu.patch"; else (cd "$Q" && git apply -p1 "$H/qemu.patch"); fi; grep -q code_lines "$Q/accel/tcg/tb-maint.c"; }      # コードと変数が同じ 4KB にあるときの書き込みを軽くする

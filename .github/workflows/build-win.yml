@@ -1,0 +1,54 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']          # v で始まるタグを送ると、Releases に zip を置く
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write     # Releases を作るため
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - run: git config --global core.autocrlf false
+        shell: bash
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-glib2
+            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-libpng
+            mingw-w64-ucrt-x86_64-pixman
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-meson
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-pip
+            mingw-w64-ucrt-x86_64-python-setuptools
+            git
+            diffutils
+            patch
+            zip
+      - run: bash build_local.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qemu-kinocom93-win64
+          path: dist-win/
+      - name: zip を Releases へ
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: cd dist-win && zip -qr "../qemu-kinocom93-win64-${GITHUB_REF_NAME}.zip" qemu-kinocom93-win64
+      - if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "qemu-kinocom93-win64-${GITHUB_REF_NAME}.zip" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

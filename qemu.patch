@@ -1,38 +1,68 @@
+--- a/accel/tcg/cputlb.c
++++ b/accel/tcg/cputlb.c
+@@ -1331,6 +1331,14 @@
+ 
+     trace_memory_notdirty_write_access(mem_vaddr, ram_addr, size);
+ 
++    /*
++     * Pisces: nothing to invalidate. The VGA and migration bits are not kept
++     * up to date here; this machine uses neither.
++     */
++    if (size && tb_page_code_elsewhere(ram_addr, size)) {
++        return;
++    }
++
+     if (!cpu_physical_memory_get_dirty_flag(ram_addr, DIRTY_MEMORY_CODE)) {
+         tb_invalidate_phys_range_fast(ram_addr, size, retaddr);
+     }
+--- a/accel/tcg/internal-target.h
++++ b/accel/tcg/internal-target.h
+@@ -63,6 +63,7 @@
+ #endif
+ 
+ #ifdef CONFIG_SOFTMMU
++bool tb_page_code_elsewhere(ram_addr_t ram_addr, unsigned size);
+ void tb_invalidate_phys_range_fast(ram_addr_t ram_addr,
+                                    unsigned size,
+                                    uintptr_t retaddr);
 --- a/accel/tcg/tb-maint.c
 +++ b/accel/tcg/tb-maint.c
-@@ -973,6 +973,31 @@
-  * for the same block of guest code that @tb corresponds to. In that case,
-  * the caller should discard the original @tb, and use instead the returned TB.
-  */
+@@ -964,6 +964,34 @@
+     }
+ }
+ 
 +#ifndef CONFIG_USER_ONLY
 +/*
-+ * Pisces: one bit per 64 bytes of RAM, set once code has been translated from
-+ * there. Data that shares a page with code is common on this machine; writes
-+ * to lines without code need not take the page locks.
++ * Pisces: for each 4KB of RAM, one bit per 64 bytes, set once code has been
++ * translated from there. Data that shares a page with code is common on this
++ * machine; writes to lines without code need none of the page locking.
 + */
-+#define CODE_LINES (512ull << 20 >> 6)
-+static DECLARE_BITMAP(code_lines, CODE_LINES);
++#define CODE_PAGES (512ull << 20 >> 12)
++static uint64_t code_lines[CODE_PAGES];
 +static void code_lines_set(ram_addr_t a, ram_addr_t last)
 +{
-+    for (a >>= 6; a <= last >> 6 && a < CODE_LINES; a++) {
-+        set_bit(a, code_lines);
++    for (a >>= 6; a <= last >> 6 && a >> 6 < CODE_PAGES; a++) {
++        qatomic_or(&code_lines[a >> 6], 1ull << (a & 63));
 +    }
 +}
-+static bool code_lines_any(ram_addr_t a, ram_addr_t last)
++/* The page has code, but not in the lines being written. size <= 16 */
++bool tb_page_code_elsewhere(ram_addr_t ram_addr, unsigned size)
 +{
-+    for (a >>= 6; a <= last >> 6; a++) {
-+        if (a >= CODE_LINES || test_bit(a, code_lines)) {
-+            return true;
-+        }
++    ram_addr_t a = ram_addr >> 6, b = (ram_addr + size - 1) >> 6;
++    uint64_t w;
++
++    if (b >> 6 >= CODE_PAGES || a >> 6 != b >> 6) {
++        return false;
 +    }
-+    return false;
++    w = qatomic_read(&code_lines[a >> 6]);
++    return w && !(w & (1ull << (a & 63) | 1ull << (b & 63)));
 +}
 +#endif
 +
- TranslationBlock *tb_link_page(TranslationBlock *tb)
- {
-     void *existing_tb = NULL;
-@@ -981,6 +1006,12 @@
+ /*
+  * Add a new TB and link it to the physical page tables.
+  * Called with mmap_lock held for user-mode emulation.
+@@ -981,6 +1009,12 @@
      assert_memory_lock();
      tcg_debug_assert(!(tb->cflags & CF_INVALID));
  
@@ -45,13 +75,3 @@
      tb_record(tb);
  
      /* add in the hash table */
-@@ -1222,6 +1253,9 @@
- {
-     struct page_collection *pages;
- 
-+    if (!code_lines_any(ram_addr, ram_addr + size - 1)) {
-+        return;
-+    }
-     pages = page_collection_lock(ram_addr, ram_addr + size - 1);
-     tb_invalidate_phys_page_fast__locked(pages, ram_addr, size, retaddr);
-     page_collection_unlock(pages);

@@ -53,11 +53,11 @@ struct K93 {
     BlockBackend *blk; uint64_t sdn, sec; uint8_t q[600], cmd[6], wbk[514], sbuf[512], srx; int qh, qn, ci, cs, app, acmd, multi, wst, wn; uint32_t div;
     /* 音 */
     QEMUTimer *st; uint64_t out, ring[RING]; unsigned ri, ro; int rate; int64_t sn, s0; int busy;                           /* busy: 0 なし 1 割り込みを受けてもらう前 2 受けたが OUT はまだ */
-    uint64_t sk, wk; QEMUSoundCard card; SWVoiceOut *voice; FILE *wav;
+    uint64_t sk, wk; int64_t at; bool play; QEMUSoundCard card; SWVoiceOut *voice; FILE *wav;
 };
 static int64_t now(void) { return qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL); }
 static void raise_(K93 *s, int n) { qemu_irq_raise(s->irq[n]); }
-static void k93_ack(void *o, int n) { K93 *s = o; qemu_irq_lower(s->irq[n]); if (n == 6 && s->busy) s->busy = 2; if (n == 5) s->ht = now() + SCALE_MS; }
+static void k93_ack(void *o, int n) { K93 *s = o; qemu_irq_lower(s->irq[n]); if (n == 6 && s->busy) { s->busy = 2; s->at = now(); } if (n == 5) s->ht = now() + SCALE_MS; }
 
 /* ---- 画面 */
 static uint32_t rgb(unsigned c) { unsigned r = c >> 11, g = c >> 5 & 63, b = c & 31; return (r << 3 | r >> 2) << 16 | (g << 2 | g >> 4) << 8 | (b << 3 | b >> 2); }
@@ -204,7 +204,8 @@ static void snd_tick(void *o)
     K93 *s = o; int64_t t = now();
     if (!s->rate) { snd_run(s, t); timer_mod(s->st, t + 10 * SCALE_MS); return; }
     if (s->busy == 1) { timer_mod(s->st, t + SCALE_MS); return; }                                     /* 前の回を CPU がまだ受けていない */
-    if (s->busy == 2 || t - s->sn > 200 * SCALE_MS) { s->s0 += t - s->sn; s->sn = t; }                                /* 受けたのに何も書かなかったか、長く止まっていた: 取り返さない */
+    if (s->busy == 2 && t - s->at < 10 * SCALE_MS) { timer_mod(s->st, t + SCALE_MS); return; }       /* 受けて、まだ書いていない。10ms 待っても書かなければ、書かない回だったと見て次へ */
+    if (t - s->sn > 200 * SCALE_MS) { s->s0 += t - s->sn; s->sn = t; }                                /* 長く止まっていた: 取り返さない */
     if (t >= s->sn) snd_fire(s);
     snd_wait(s);
 }
@@ -218,6 +219,8 @@ static void snd_out(void *o, int free_)                   /* PC の側が欲し�
 {
     K93 *s = o; float b[1024][2]; int n = free_ / 8, k; unsigned have = s->ri - s->ro;
     if (have > 9600) s->ro = s->ri - 4800;                /* 溜まりすぎたら、遅れを 0.1 秒に戻す */
+    if (!s->play && have < 3600) return;                  /* はじめに 75ms 溜める。この分だけ、PC がもたついても途切れない (それでも尽きたら、途切れた長さだけ余裕が増える) */
+    s->play = true;
     while (n > 0 && s->ro != s->ri) {
         for (k = 0; k < n && k < 1024 && s->ro != s->ri; k++) for (int c = 0; c < 2; c++) {
             union { uint32_t l; float f; } f = { .l = s->ring[s->ro % RING] >> (32 * c) }; b[k][c] = isnan(f.f) ? 0 : f.f > 1 ? 1 : f.f < -1 ? -1 : f.f; if (c) s->ro++;

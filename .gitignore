@@ -1,3 +1,6 @@
 qemu/
 build/
 *.log
+qemu-src/
+dist-win/
+*.zip

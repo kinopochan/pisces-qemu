@@ -2,9 +2,20 @@
 
 自作の 64bit CPU「[Pisces](https://github.com/kinopochan/pisces)」と、それを使った機械 Kinocom93 の QEMU。QEMU 9.2.3 に足す形 (`files/` と `qemu.patch`)。ライセンスは QEMU と同じ GPL v2 以降。
 
-    ./build.sh                          # qemu/ に置いた QEMU 9.2.3 のソースへ写して組む -> build/qemu-system-pisces
-    ./run.sh プログラム.bin [カードの絵かフォルダ]      # 窓を開いて走らせる
+## Windows
+
+- **組んである物**: Releases の `qemu-kinocom93-win64-*.zip`。広げて `card` フォルダにカードの中身を置き、`kinocom93.bat` を動かす (くわしくは中の `README-win.txt`)
+- **手元で組む**: MSYS2 の UCRT64 (MINGW64 でもよい) のシェルで `./build_local.sh`。QEMU のソースは自分で取ってくる。要る物は `.github/workflows/build-win.yml` の install の並び。できる物は `dist-win/`
+- **Releases に出す**: `v` で始まるタグを送ると、GitHub Actions が同じ `build_local.sh` で組んで zip を置く。`main` に送るたびにも組む (こちらは artifact だけ)
+
+## Linux (WSL2 も)
+
+    git clone --depth=1 --branch v9.2.3 https://github.com/qemu/qemu.git qemu
+    ./build.sh                          # qemu/ へ写して組む -> build/qemu-system-pisces
+    ./run.sh プログラム.bin [カードの絵かフォルダ]      # 窓を開いて走らせる (フォルダを渡すときは mtools と dosfstools が要る)
     ./emu.sh -b プログラム.bin -d 絵 -s 文字            # 試験用。窓なし、終わったら終了コードを返す
+
+## 引数
 
 - `-kernel` は番地 0 から置く生のバイト列 (`cc.sh` の作る `.bin`)。カードは `-drive if=sd,format=raw,file=絵`。音は `-M kinocom93,audiodev=名前 -audiodev sdl,id=名前`
 - `-M kinocom93,wav=出力.f32` で、音を 48kHz の生の値 (f32 x 2) で書き出す
@@ -27,4 +38,7 @@
 | `files/target/pisces/fphelper.c` | 小数。ふつうの大きさの値だけなら PC の命令でまとめて、それ以外は `fp.h` で |
 | `files/hw/pisces/kinocom93.c` | 画面、キーボード、SD カード、音、シリアル、割り込み |
 | `qemu.patch` | コードと変数が同じ 4KB にあるときの書き込みを軽くする (FMDSP が 134% → 54%) |
-| `test/` | `gfx.sh` 画面9通りの照合、`shot.sh` 決まった秒数の画面を撮る、`speed.sh` 速さ |
+| `build_local.sh` `tools/` | Windows 版を組む、DLL を集める、`kinocom93.bat` |
+| `test/` | (手元の道具が要る) `gfx.sh` 画面9通りの照合、`shot.sh` 決まった秒数の画面を撮る、`speed.sh` 速さ |
+
+ライセンスともとになった物は `NOTICE.md`。
