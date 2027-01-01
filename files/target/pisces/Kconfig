@@ -1,0 +1,2 @@
+config PISCES
+    bool

@@ -1,0 +1,8 @@
+#ifndef PISCES_CPU_PARAM_H
+#define PISCES_CPU_PARAM_H
+#define TARGET_LONG_BITS            64
+#define TARGET_PAGE_BITS            12
+#define TARGET_PHYS_ADDR_SPACE_BITS 40
+#define TARGET_VIRT_ADDR_SPACE_BITS 40
+#define TCG_GUEST_DEFAULT_MO        0
+#endif

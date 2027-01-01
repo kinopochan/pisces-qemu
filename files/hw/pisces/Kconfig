@@ -1,0 +1,4 @@
+config KINOCOM93
+    bool
+    default y
+    depends on PISCES
